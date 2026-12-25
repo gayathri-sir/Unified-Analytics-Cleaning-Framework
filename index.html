@@ -1,335 +1,1118 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Data Analytics & Data Cleaning Dashboard</title>
-  <meta name="description" content="High-performance data analytics dashboard featuring dataset upload, missing value & duplicate cleaning, automated KPIs (CTR, CR, CPI), anomaly detection, and natural language macro execution.">
-  
-  <!-- CSS Stylesheets -->
+  <title>Vantage Analytics – Data Cleaning &amp; KPI Analytics Studio</title>
+  <meta name="description" content="Integrated Data Cleaning and Power BI-style Business Intelligence platform featuring natural language cleaning, 15 chart types, change history, data quality reports, and preview-before-download exports.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="styles.css">
 
-  <!-- External CDNs: Chart.js, PapaParse, SheetJS (XLSX), Lucide Icons -->
+  <!-- Existing CDN Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-  <div class="app-container">
-    <!-- Header Navbar -->
-    <header class="app-header">
-      <div class="brand-section">
-        <div class="brand-logo">
-          <i data-lucide="bar-chart-3"></i>
+  <div class="app-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Primary Navy Sidebar (4 Clear Pages) -->
+    <aside id="appSidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i data-lucide="bar-chart-3"></i></div>
+        <div class="brand-text">
+          <span class="brand-title">Vantage Analytics</span>
+          <span class="brand-subtitle">Cleaning &amp; BI Studio</span>
         </div>
-        <div>
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <h1 class="brand-title">Vantage Analytics</h1>
-            <span class="brand-badge">Engine v2.4</span>
-          </div>
-          <span style="font-size: 0.75rem; color: var(--text-muted);">Data Cleaning & KPI Analytics Studio</span>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <!-- Preset Dataset Selector -->
-        <select id="presetDatasetSelect" class="select-input">
-          <option value="marketing_10k">📊 App Marketing Campaign (10,000 Rows)</option>
-          <option value="marketing_25k">⚡ Multi-Channel Benchmark (25,000 Rows)</option>
-          <option value="marketing_50k">🚀 High-Volume Enterprise (50,000 Rows)</option>
-        </select>
-
-        <button id="openUploadBtn" class="btn btn-secondary">
-          <i data-lucide="upload-cloud"></i> Upload Dataset
-        </button>
-
-        <button id="themeToggleBtn" class="btn btn-secondary btn-icon" title="Toggle Light/Dark Theme">
-          <i data-lucide="moon"></i>
-        </button>
-
-        <button id="exportCsvBtn" class="btn btn-success">
-          <i data-lucide="download"></i> Export Clean CSV
+        <button id="closeSidebarBtn" class="sidebar-close-btn" type="button" aria-label="Close navigation menu">
+          <i data-lucide="x"></i>
         </button>
       </div>
-    </header>
 
-    <!-- Main Content Body -->
-    <main class="dashboard-main">
-
-      <!-- AI Natural Language Macro Bar -->
-      <section class="glass-panel nl-command-section">
-        <div class="nl-header">
-          <div class="nl-title">
-            <i data-lucide="sparkles"></i> Natural Language Workflow Command Bar
-          </div>
-          <span style="font-size: 0.78rem; color: var(--text-muted);">Type single compound instruction to automate steps</span>
-        </div>
-
-        <div class="nl-input-wrapper">
-          <div class="nl-input-box">
-            <i data-lucide="command" style="color: var(--accent-primary);"></i>
-            <input type="text" id="nlCommandInput" placeholder="e.g. Clean data, calculate CTR, show installs trend" />
-          </div>
-          <button id="runNlCommandBtn" class="btn btn-primary">
-            <i data-lucide="play"></i> Execute Macro
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <span class="nav-group-label">Platform Pages</span>
+          <button class="nav-item active" data-page="cleaning" type="button">
+            <i data-lucide="sparkles"></i>
+            <span>1. Data Cleaning</span>
+            <span id="sidebarHealthBadge" class="nav-pill nav-pill-teal">100%</span>
+          </button>
+          <button class="nav-item" data-page="analytics" type="button">
+            <i data-lucide="layout-dashboard"></i>
+            <span>2. Power BI Analytics</span>
+          </button>
+          <button class="nav-item" data-page="quality" type="button">
+            <i data-lucide="shield-check"></i>
+            <span>3. Change History &amp; Quality</span>
+            <span id="sidebarHistoryBadge" class="nav-pill nav-pill-danger" hidden>0</span>
+          </button>
+          <button class="nav-item" data-page="export" type="button">
+            <i data-lucide="download"></i>
+            <span>4. Export Center</span>
           </button>
         </div>
 
-        <!-- Quick Prompt Chips -->
-        <div class="chip-presets">
-          <span style="font-size: 0.78rem; color: var(--text-muted); align-self: center;">Quick Macros:</span>
-          <button class="preset-chip" data-prompt="Clean data, calculate CTR, show installs trend">
-            <i data-lucide="zap"></i> Clean data, calculate CTR, show installs trend
-          </button>
-          <button class="preset-chip" data-prompt="Remove duplicates, handle missing values, highlight CPI anomalies">
-            <i data-lucide="shield-check"></i> Remove duplicates & highlight CPI anomalies
-          </button>
-          <button class="preset-chip" data-prompt="Clean data, filter Meta channel, plot cost vs CPI">
-            <i data-lucide="filter"></i> Clean data & plot Meta cost vs CPI
+        <div class="nav-group sidebar-session-summary">
+          <span class="nav-group-label">Active Session</span>
+          <div class="session-mini-card">
+            <div class="session-mini-name" id="sidebarActiveDataset">No dataset uploaded</div>
+            <div class="session-mini-meta" id="sidebarDatasetMeta">0 rows &bull; 0 columns</div>
+            <div class="session-mini-meta" id="sidebarCleanState">Status: Waiting for file</div>
+          </div>
+          <button id="startNewProjectBtn" class="nav-action-btn" type="button">
+            <i data-lucide="refresh-cw"></i> Start New Project / Upload
           </button>
         </div>
+      </nav>
 
-        <!-- Macro Pipeline Execution Stepper -->
-        <div id="macroPipeline" class="macro-pipeline">
-          <!-- Dynamically populated execution steps -->
-        </div>
-      </section>
-
-      <!-- Cleaning Audit & Health Card + Actions Bar -->
-      <section class="toolbar-section">
-        <div class="cleaning-audit-card">
-          <div class="health-gauge">
-            <div class="health-score-val" id="healthScoreVal">94%</div>
+      <div class="sidebar-footer">
+        <div class="sidebar-status-card">
+          <div class="status-row">
+            <span class="status-dot"></span>
+            <span class="status-title">Studio v3.0 Connected</span>
           </div>
-          <div class="audit-stats-grid">
-            <div class="audit-stat-item">
-              <span class="audit-stat-label">Total Rows</span>
-              <span class="audit-stat-value" id="auditTotalRows">10,150</span>
-            </div>
-            <div class="audit-stat-item">
-              <span class="audit-stat-label">Duplicates Removed</span>
-              <span class="audit-stat-value" id="auditDuplicates">0</span>
-            </div>
-            <div class="audit-stat-item">
-              <span class="audit-stat-label">Blanks Handled</span>
-              <span class="audit-stat-value" id="auditBlanks">0</span>
-            </div>
-            <div class="audit-stat-item">
-              <span class="audit-stat-label">Anomalies Tagged</span>
-              <span class="audit-stat-value" id="auditAnomaliesCount" style="color: var(--accent-danger);">0</span>
-            </div>
-          </div>
+          <p class="status-meta">All 4 pages share one live session</p>
         </div>
+      </div>
+    </aside>
 
-        <!-- Quick Data Cleaning Action Toolbar -->
-        <div class="tool-group">
-          <button id="btnRemoveDuplicates" class="btn btn-secondary">
-            <i data-lucide="copy-x"></i> Remove Duplicates
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="btn btn-ghost btn-icon mobile-menu-btn" type="button" aria-label="Open menu">
+            <i data-lucide="menu"></i>
           </button>
-          <button id="btnRemoveBlanks" class="btn btn-secondary">
-            <i data-lucide="trash-2"></i> Remove Blanks
-          </button>
-          <button id="btnHandleMissing" class="btn btn-secondary">
-            <i data-lucide="wand-2"></i> Fill Missing Values
-          </button>
-          <button id="btnRunAnomalies" class="btn btn-warning">
-            <i data-lucide="alert-triangle"></i> Highlight Anomalies
-          </button>
-        </div>
-      </section>
-
-      <!-- KPI Metrics Banner -->
-      <section class="kpi-grid">
-        <div class="glass-panel kpi-card kpi-ctr">
-          <div class="kpi-header">
-            <span class="kpi-title">CTR (Click-Through Rate)</span>
-            <div class="kpi-icon-badge" style="color: var(--accent-primary);"><i data-lucide="mouse-pointer-click"></i></div>
-          </div>
-          <div class="kpi-value" id="kpiCtrVal">3.85%</div>
-          <div class="kpi-subtext">
-            <span class="trend-badge trend-up"><i data-lucide="arrow-up-right"></i> +0.4%</span> vs baseline
+          <div class="topbar-breadcrumb">
+            <span class="breadcrumb-root">Vantage Analytics</span>
+            <i data-lucide="chevron-right" class="breadcrumb-sep"></i>
+            <span id="topbarPageTitle" class="breadcrumb-current">Data Cleaning</span>
           </div>
         </div>
 
-        <div class="glass-panel kpi-card kpi-cr">
-          <div class="kpi-header">
-            <span class="kpi-title">Conversion Rate (CR)</span>
-            <div class="kpi-icon-badge" style="color: var(--accent-secondary);"><i data-lucide="target"></i></div>
-          </div>
-          <div class="kpi-value" id="kpiCrVal">12.40%</div>
-          <div class="kpi-subtext">
-            <span class="trend-badge trend-up"><i data-lucide="arrow-up-right"></i> +1.2%</span> efficiency
-          </div>
-        </div>
-
-        <div class="glass-panel kpi-card kpi-cpi">
-          <div class="kpi-header">
-            <span class="kpi-title">CPI (Cost Per Install)</span>
-            <div class="kpi-icon-badge" style="color: var(--accent-pink);"><i data-lucide="dollar-sign"></i></div>
-          </div>
-          <div class="kpi-value" id="kpiCpiVal">$3.24</div>
-          <div class="kpi-subtext">
-            <span class="trend-badge trend-down"><i data-lucide="arrow-down-right"></i> -$0.18</span> optimized
-          </div>
-        </div>
-
-        <div class="glass-panel kpi-card kpi-installs">
-          <div class="kpi-header">
-            <span class="kpi-title">Total Installs</span>
-            <div class="kpi-icon-badge" style="color: var(--accent-emerald);"><i data-lucide="download-cloud"></i></div>
-          </div>
-          <div class="kpi-value" id="kpiInstallsVal">148,920</div>
-          <div class="kpi-subtext">
-            <span style="color: var(--text-muted);">Across all campaigns</span>
-          </div>
-        </div>
-
-        <div class="glass-panel kpi-card kpi-spend">
-          <div class="kpi-header">
-            <span class="kpi-title">Total Spend</span>
-            <div class="kpi-icon-badge" style="color: var(--accent-warning);"><i data-lucide="wallet"></i></div>
-          </div>
-          <div class="kpi-value" id="kpiSpendVal">$482,500</div>
-          <div class="kpi-subtext">
-            <span style="color: var(--text-muted);">Total marketing cost</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Interactive Analytics Section: Charts & Anomaly Feed -->
-      <section class="analytics-grid">
-        <!-- Main Interactive Chart Container -->
-        <div class="glass-panel">
-          <div class="chart-header">
-            <div class="chart-title">
-              <i data-lucide="line-chart" style="color: var(--accent-primary);"></i>
-              <span id="chartHeadingTitle">Installs & Conversions Performance Trend</span>
-            </div>
-
-            <!-- Chart Switcher Tabs -->
-            <div class="chart-tab-group">
-              <button class="chart-tab active" data-chart="installs_trend">Installs & Conv</button>
-              <button class="chart-tab" data-chart="cost_cpi">Cost vs CPI</button>
-              <button class="chart-tab" data-chart="channel_breakdown">Channel Breakdown</button>
-            </div>
-          </div>
-
-          <div class="chart-container">
-            <canvas id="mainAnalyticsChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Anomaly Insights Sidebar Panel -->
-        <div class="glass-panel anomaly-panel">
-          <div class="chart-header">
-            <div class="chart-title" style="color: var(--accent-danger);">
-              <i data-lucide="alert-circle"></i> Automated Anomaly Feed
-            </div>
-            <span id="anomalyCountBadge" class="badge-cell badge-anomaly-flag">0 Anomalies</span>
-          </div>
-
-          <div id="anomalyFeedList" class="anomaly-feed">
-            <!-- Anomaly Cards injected here -->
-            <div style="text-align: center; color: var(--text-muted); padding: 2rem 0; font-size: 0.85rem;">
-              Click "Highlight Anomalies" or run macro to detect statistical outliers.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Dataset Grid Table Section -->
-      <section class="glass-panel">
-        <div class="table-toolbar">
-          <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <h3 style="font-size: 1rem; font-weight: 600;">Cleaned Dataset View</h3>
-            <span id="tableRecordCount" style="font-size: 0.8rem; color: var(--text-muted);">(Showing 10,000 records)</span>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <!-- Channel Filter Select -->
-            <select id="channelFilterSelect" class="select-input">
-              <option value="ALL">All Channels</option>
-              <option value="Meta">Meta</option>
-              <option value="Google Ads">Google Ads</option>
-              <option value="TikTok">TikTok</option>
-              <option value="Apple Search Ads">Apple Search Ads</option>
-              <option value="LinkedIn">LinkedIn</option>
+        <div class="topbar-actions">
+          <div class="select-wrapper">
+            <i data-lucide="database" class="select-leading-icon"></i>
+            <select id="presetDatasetSelect" class="select-input select-with-icon" aria-label="Load sample benchmark dataset">
+              <option value="" selected>Load sample dataset (optional)...</option>
+              <option value="marketing_10k">Sample: App Marketing (10k Rows)</option>
+              <option value="marketing_25k">Sample: Multi-Channel (25k Rows)</option>
+              <option value="marketing_50k">Sample: Enterprise (50k Rows)</option>
             </select>
+          </div>
+          <button id="themeToggleBtn" class="btn btn-secondary btn-icon" type="button" title="Toggle Light / Dark Theme" aria-label="Toggle Light or Dark Theme">
+            <i data-lucide="moon" id="themeToggleIcon"></i>
+          </button>
+          <button class="btn btn-primary" type="button" data-nav-target="export">
+            <i data-lucide="download"></i>
+            <span class="btn-label-desktop">Export Center</span>
+          </button>
+        </div>
+      </header>
 
-            <!-- Table Search Input -->
-            <div class="search-filter-box">
-              <i data-lucide="search" style="color: var(--text-muted); width: 16px; height: 16px;"></i>
-              <input type="text" id="tableSearchInput" placeholder="Search campaign or date..." />
+      <!-- Global Connected Workflow Progress Bar -->
+      <div class="workflow-tracker" role="navigation" aria-label="Workflow status">
+        <div class="workflow-steps">
+          <button class="wf-step active" data-wf-step="upload" data-nav-target="cleaning" type="button">
+            <span class="wf-step-num">1</span><span class="wf-step-label">Upload</span>
+          </button>
+          <span class="wf-connector"></span>
+          <button class="wf-step" data-wf-step="cleaning" data-nav-target="cleaning" type="button">
+            <span class="wf-step-num">2</span><span class="wf-step-label">Clean</span>
+          </button>
+          <span class="wf-connector"></span>
+          <button class="wf-step" data-wf-step="analytics" data-nav-target="analytics" type="button">
+            <span class="wf-step-num">3</span><span class="wf-step-label">Power BI Analytics</span>
+          </button>
+          <span class="wf-connector"></span>
+          <button class="wf-step" data-wf-step="quality" data-nav-target="quality" type="button">
+            <span class="wf-step-num">4</span><span class="wf-step-label">History &amp; Quality</span>
+          </button>
+          <span class="wf-connector"></span>
+          <button class="wf-step" data-wf-step="export" data-nav-target="export" type="button">
+            <span class="wf-step-num">5</span><span class="wf-step-label">Export Center</span>
+          </button>
+        </div>
+        <span id="workflowStatusText" class="workflow-status-pill">Upload a dataset to begin</span>
+      </div>
+
+      <main class="page-content">
+
+        <!-- =======================================================
+             PAGE 1: DATA CLEANING (DEFAULT LANDING PAGE)
+             ======================================================= -->
+        <section id="page-cleaning" class="page-view active" data-title="Data Cleaning">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Data Cleaning Studio</h1>
+              <p class="page-description">Upload your dataset, preview its structure, clean it using natural language or guided controls, and review exact before-and-after results.</p>
+            </div>
+            <div class="page-header-actions">
+              <button id="btnUndoCleaning" class="btn btn-secondary" type="button" disabled title="Undo the last cleaning change">
+                <i data-lucide="undo-2"></i> Undo
+              </button>
+              <button id="btnRestoreOriginal" class="btn btn-secondary" type="button" title="Recover original unmodified dataset">
+                <i data-lucide="rotate-ccw"></i> Restore Original
+              </button>
+              <button class="btn btn-primary" type="button" data-nav-target="analytics">
+                Go to Power BI Analytics <i data-lucide="arrow-right"></i>
+              </button>
             </div>
           </div>
-        </div>
 
-        <!-- Virtualized Paginated Data Table -->
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr id="tableHeadRow">
-                <!-- Dynamically generated headers -->
-              </tr>
-            </thead>
-            <tbody id="tableBody">
-              <!-- Data rows rendered here -->
-            </tbody>
-          </table>
-        </div>
+          <!-- A. Dataset Upload -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Upload Your Dataset</h2>
+                <p class="card-subtitle">Supported formats: CSV, XLS, XLSX, JSON, TSV, and TXT (tabular delimited). Files stay privately in your browser.</p>
+              </div>
+              <span id="uploadStatusBadge" class="status-badge status-badge-neutral">No file uploaded</span>
+            </div>
 
-        <!-- Pagination Controls -->
-        <div class="pagination-bar">
-          <div id="paginationInfo">Page 1 of 200 (Rows 1 - 50)</div>
-          <div class="pagination-controls">
-            <button id="btnPrevPage" class="btn btn-secondary btn-icon" disabled><i data-lucide="chevron-left"></i></button>
-            <span id="currentPageNum" style="font-weight: 600; padding: 0 0.5rem;">1</span>
-            <button id="btnNextPage" class="btn btn-secondary btn-icon"><i data-lucide="chevron-right"></i></button>
+            <div id="cleaningDropzone" class="dropzone dropzone-compact">
+              <div class="dropzone-icon-wrap"><i data-lucide="upload-cloud"></i></div>
+              <div class="dropzone-copy">
+                <div class="dropzone-heading">Drag and drop your file here, or click Browse Files</div>
+                <div class="format-badges">
+                  <span class="format-badge">.CSV</span>
+                  <span class="format-badge">.XLSX</span>
+                  <span class="format-badge">.XLS</span>
+                  <span class="format-badge">.JSON</span>
+                  <span class="format-badge">.TSV</span>
+                  <span class="format-badge">.TXT</span>
+                </div>
+              </div>
+              <input type="file" id="cleaningFileInput" accept=".csv,.xls,.xlsx,.json,.tsv,.txt" hidden>
+              <button id="cleaningBrowseBtn" class="btn btn-primary" type="button">
+                <i data-lucide="folder-open"></i> Browse Files
+              </button>
+            </div>
+
+            <div id="uploadFileMetaBar" class="file-meta-bar">
+              <span><strong>File:</strong> <span id="metaFileName">None selected</span></span>
+              <span><strong>Size:</strong> <span id="metaFileSize">-</span></span>
+              <span><strong>Status:</strong> <span id="metaUploadStatus">Waiting for upload</span></span>
+            </div>
+          </article>
+
+          <!-- B. Dataset Overview -->
+          <article class="card" id="datasetOverviewSection">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Dataset Overview</h2>
+                <p class="card-subtitle">Automatic summary of your uploaded dataset — inspect rows, types, and issues before cleaning</p>
+              </div>
+              <button id="btnStartCleaning" class="btn btn-primary btn-sm" type="button">
+                <i data-lucide="play"></i> Start Cleaning
+              </button>
+            </div>
+
+            <div class="kpi-grid kpi-grid-6">
+              <div class="overview-kv">
+                <span class="overview-kv-label">Total Rows</span>
+                <span class="overview-kv-value" id="ovTotalRows">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Total Columns</span>
+                <span class="overview-kv-value" id="ovTotalCols">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Missing Values</span>
+                <span class="overview-kv-value text-warning" id="ovMissingVals">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Duplicate Records</span>
+                <span class="overview-kv-value text-danger" id="ovDuplicates">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Data Types</span>
+                <span class="overview-kv-value overview-kv-sm" id="ovDataTypes">-</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Est. Memory</span>
+                <span class="overview-kv-value" id="ovMemoryUsage">0 KB</span>
+              </div>
+            </div>
+
+            <div class="preview-block">
+              <div class="section-mini-title">Dataset Preview (First 8 Rows)</div>
+              <div class="table-wrapper table-wrapper-compact">
+                <table class="data-table">
+                  <thead><tr id="ovPreviewHeadRow"></tr></thead>
+                  <tbody id="ovPreviewBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <!-- C. Natural Language Cleaning Prompt -->
+          <article class="card nl-command-card" id="nlCleaningSection">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title nl-heading">
+                  <i data-lucide="sparkles"></i> Tell us what you want to clean or change
+                </h2>
+                <p class="card-subtitle">Describe your cleaning goals in plain English. We will show the planned steps first and ask before deleting rows.</p>
+              </div>
+            </div>
+
+            <div class="nl-input-wrapper">
+              <div class="nl-input-box">
+                <i data-lucide="message-square"></i>
+                <input type="text" id="nlCleaningInput" placeholder="Example: Remove duplicate rows, fill missing clicks values with the median, trim extra spaces, and standardize channel names." aria-label="Natural language cleaning instruction">
+              </div>
+              <button id="btnPreviewNlPlan" class="btn btn-secondary" type="button">
+                <i data-lucide="eye"></i> Preview Plan
+              </button>
+              <button id="btnApplyNlCleaning" class="btn btn-primary" type="button">
+                <i data-lucide="check"></i> Apply Cleaning
+              </button>
+            </div>
+
+            <div class="chip-presets">
+              <span class="chip-label">Quick Examples:</span>
+              <button class="preset-chip nl-example-chip" type="button" data-prompt="Remove duplicate rows, fill missing values with mean, and trim extra spaces">
+                <i data-lucide="zap"></i> Full quick clean
+              </button>
+              <button class="preset-chip nl-example-chip" type="button" data-prompt="Fill missing clicks with median, normalize date format, highlight anomalies">
+                <i data-lucide="shield-check"></i> Impute median, fix dates &amp; detect anomalies
+              </button>
+              <button class="preset-chip nl-example-chip" type="button" data-prompt="Standardize channel names and cap extreme outliers in Cost">
+                <i data-lucide="sliders"></i> Standardize text &amp; cap Cost outliers
+              </button>
+            </div>
+
+            <!-- Planned Operations Preview -->
+            <div id="nlPlanBox" class="nl-plan-box" hidden>
+              <div class="nl-plan-header">
+                <strong id="nlPlanTitle">Planned Cleaning Operations</strong>
+                <span id="nlPlanWarning" class="status-badge status-badge-warning" hidden>Includes row deletion</span>
+              </div>
+              <div id="nlPlanMessage" class="nl-plan-message"></div>
+              <ul id="nlPlanList" class="nl-plan-list"></ul>
+              <div class="nl-plan-actions">
+                <button id="btnConfirmNlPlan" class="btn btn-primary btn-sm" type="button">
+                  <i data-lucide="check-circle-2"></i> Confirm &amp; Apply Cleaning
+                </button>
+                <button id="btnCancelNlPlan" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- D. Organized Expandable Cleaning Operations -->
+          <article class="card" id="manualCleaningSection">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Guided Data Cleaning Operations</h2>
+                <p class="card-subtitle">Expand any category below to preview impact and apply exact cleaning actions step by step</p>
+              </div>
+            </div>
+
+            <div class="accordion-group">
+              <!-- 1. Missing Value Handling -->
+              <details class="clean-accordion" open>
+                <summary class="clean-accordion-header">
+                  <span class="acc-title"><i data-lucide="wand-2"></i> 1. Missing Value Handling</span>
+                  <span id="accBadgeMissing" class="status-badge status-badge-neutral">0 missing</span>
+                </summary>
+                <div class="clean-accordion-body">
+                  <div class="form-row">
+                    <label class="form-field">
+                      <span class="form-label">Target Column</span>
+                      <select id="missColSelect" class="select-input"><option value="ALL">All Columns</option></select>
+                    </label>
+                    <label class="form-field">
+                      <span class="form-label">
+                        Handling Method
+                        <span class="info-tip" tabindex="0" data-tip="Mean = column average, Median = middle value, Mode = most frequent value, Custom = any value you choose.">?</span>
+                      </span>
+                      <select id="missStrategySelect" class="select-input">
+                        <option value="mean">Fill with Mean (Average)</option>
+                        <option value="median">Fill with Median (Middle Value)</option>
+                        <option value="mode">Fill with Mode (Most Common)</option>
+                        <option value="custom">Custom Replacement Value</option>
+                        <option value="remove">Remove Rows with Missing Values</option>
+                      </select>
+                    </label>
+                    <label class="form-field" id="missCustomWrap" hidden>
+                      <span class="form-label">Custom Value</span>
+                      <input type="text" id="missCustomInput" class="text-input" placeholder="e.g. 0 or Unknown">
+                    </label>
+                    <button id="btnExecMissing" class="btn btn-primary" type="button">Apply Missing Fix</button>
+                  </div>
+                </div>
+              </details>
+
+              <!-- 2. Duplicate Handling -->
+              <details class="clean-accordion">
+                <summary class="clean-accordion-header">
+                  <span class="acc-title"><i data-lucide="copy-x"></i> 2. Duplicate Handling</span>
+                  <span id="accBadgeDuplicates" class="status-badge status-badge-neutral">0 duplicates</span>
+                </summary>
+                <div class="clean-accordion-body">
+                  <p class="form-hint">Optionally select specific columns to check for duplicates. Leaving all unchecked checks every core column.</p>
+                  <div id="dupColsCheckboxes" class="checkbox-grid"></div>
+                  <div class="form-actions-inline">
+                    <button id="btnIdentifyDuplicates" class="btn btn-secondary" type="button">Identify Duplicates</button>
+                    <button id="btnRemoveDuplicates" class="btn btn-primary" type="button">Remove Duplicate Rows</button>
+                    <span id="dupIdentifyResult" class="inline-result-text"></span>
+                  </div>
+                </div>
+              </details>
+
+              <!-- 3. Data Formatting -->
+              <details class="clean-accordion">
+                <summary class="clean-accordion-header">
+                  <span class="acc-title"><i data-lucide="type"></i> 3. Data Formatting</span>
+                  <span class="status-badge status-badge-neutral">Trim · Case · Types · Dates · Rename</span>
+                </summary>
+                <div class="clean-accordion-body">
+                  <div class="format-tools-grid">
+                    <div class="sub-tool-box">
+                      <h4>Trim Extra Spaces</h4>
+                      <select id="trimColSelect" class="select-input"><option value="ALL">All Text Columns</option></select>
+                      <button id="btnTrimSpaces" class="btn btn-secondary btn-sm" type="button">Remove Extra Spaces</button>
+                    </div>
+                    <div class="sub-tool-box">
+                      <h4>Standardize Text Case</h4>
+                      <select id="caseColSelect" class="select-input"></select>
+                      <select id="caseModeSelect" class="select-input">
+                        <option value="title">Title Case (Meta Ads)</option>
+                        <option value="upper">UPPERCASE</option>
+                        <option value="lower">lowercase</option>
+                      </select>
+                      <button id="btnStandardizeCase" class="btn btn-secondary btn-sm" type="button">Standardize Text</button>
+                    </div>
+                    <div class="sub-tool-box">
+                      <h4>Convert Data Type / Date Format</h4>
+                      <select id="typeColSelect" class="select-input"></select>
+                      <select id="typeTargetSelect" class="select-input">
+                        <option value="number">Number</option>
+                        <option value="string">Text (String)</option>
+                        <option value="date">Date (YYYY-MM-DD)</option>
+                      </select>
+                      <button id="btnConvertType" class="btn btn-secondary btn-sm" type="button">Convert Column</button>
+                    </div>
+                    <div class="sub-tool-box">
+                      <h4>Rename Column</h4>
+                      <select id="renameColSelect" class="select-input"></select>
+                      <input type="text" id="renameNewInput" class="text-input" placeholder="New column name">
+                      <button id="btnRenameCol" class="btn btn-secondary btn-sm" type="button">Rename</button>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <!-- 4. Data Transformation -->
+              <details class="clean-accordion">
+                <summary class="clean-accordion-header">
+                  <span class="acc-title"><i data-lucide="calculator"></i> 4. Data Transformation</span>
+                  <span class="status-badge status-badge-neutral">Calculated · Replace · Filter</span>
+                </summary>
+                <div class="clean-accordion-body">
+                  <div class="format-tools-grid format-tools-3">
+                    <div class="sub-tool-box">
+                      <h4>Create Calculated Column</h4>
+                      <input type="text" id="calcNewName" class="text-input" placeholder="e.g. Revenue_Per_Click">
+                      <div class="inline-pair">
+                        <select id="calcColA" class="select-input"></select>
+                        <select id="calcOp" class="select-input">
+                          <option value="add">+</option>
+                          <option value="sub">−</option>
+                          <option value="mul">×</option>
+                          <option value="div">÷</option>
+                          <option value="pct">÷ × 100 (%)</option>
+                        </select>
+                        <select id="calcColB" class="select-input"></select>
+                      </div>
+                      <button id="btnCreateCalcCol" class="btn btn-secondary btn-sm" type="button">Create Column</button>
+                    </div>
+                    <div class="sub-tool-box">
+                      <h4>Replace Values</h4>
+                      <select id="replaceColSelect" class="select-input"></select>
+                      <input type="text" id="replaceFindInput" class="text-input" placeholder="Find value">
+                      <input type="text" id="replaceWithInput" class="text-input" placeholder="Replace with">
+                      <button id="btnReplaceValues" class="btn btn-secondary btn-sm" type="button">Replace Values</button>
+                    </div>
+                    <div class="sub-tool-box">
+                      <h4>Filter Unwanted Records (Keep Matching)</h4>
+                      <select id="filterColSelect" class="select-input"></select>
+                      <select id="filterOpSelect" class="select-input">
+                        <option value="equals">Equals</option>
+                        <option value="not_equals">Does Not Equal</option>
+                        <option value="contains">Contains</option>
+                        <option value="gt">Greater Than (&gt;)</option>
+                        <option value="gte">Greater or Equal (≥)</option>
+                        <option value="lt">Less Than (&lt;)</option>
+                        <option value="lte">Less or Equal (≤)</option>
+                      </select>
+                      <input type="text" id="filterValInput" class="text-input" placeholder="Filter value">
+                      <button id="btnFilterRows" class="btn btn-warning btn-sm" type="button">Apply Row Filter</button>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <!-- 5. Outlier Handling -->
+              <details class="clean-accordion">
+                <summary class="clean-accordion-header">
+                  <span class="acc-title"><i data-lucide="alert-triangle"></i> 5. Outlier &amp; Anomaly Handling</span>
+                  <span id="accBadgeOutliers" class="status-badge status-badge-neutral">Scan ready</span>
+                </summary>
+                <div class="clean-accordion-body">
+                  <div class="form-row">
+                    <label class="form-field">
+                      <span class="form-label">Numeric Column</span>
+                      <select id="outlierColSelect" class="select-input"></select>
+                    </label>
+                    <label class="form-field">
+                      <span class="form-label">Detection Method</span>
+                      <select id="outlierMethodSelect" class="select-input">
+                        <option value="iqr">IQR Rule (1.5 × Interquartile Range)</option>
+                        <option value="zscore">Z-Score (&gt; 2.5σ from Average)</option>
+                      </select>
+                    </label>
+                    <button id="btnDetectOutliersCol" class="btn btn-secondary" type="button">Identify Outliers</button>
+                    <button id="btnCapOutliersCol" class="btn btn-secondary" type="button">Cap Outliers</button>
+                    <button id="btnRemoveOutliersCol" class="btn btn-warning" type="button">Remove Outlier Rows</button>
+                    <button id="btnRunAnomalies" class="btn btn-primary" type="button">Run Full Anomaly Scan</button>
+                  </div>
+                  <div id="outlierResultBox" class="inline-result-box" hidden></div>
+                </div>
+              </details>
+            </div>
+          </article>
+
+          <!-- E. Cleaning Results Section (Auto-Shown After Cleaning) -->
+          <article class="card results-card" id="cleaningResultsSection">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Cleaning Results &amp; Before/After Comparison</h2>
+                <p class="card-subtitle">Live summary comparing your original uploaded dataset against your latest cleaned dataset</p>
+              </div>
+              <span id="resultsStatusBadge" class="status-badge status-badge-neutral">No cleaning applied yet</span>
+            </div>
+
+            <div id="cleaningSuccessBanner" class="success-banner" hidden>
+              <i data-lucide="check-circle-2"></i>
+              <span id="cleaningSuccessText">Dataset cleaned successfully!</span>
+              <button class="btn btn-primary btn-sm" type="button" data-nav-target="analytics">
+                Build Power BI Dashboard <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+
+            <div class="kpi-grid kpi-grid-6">
+              <div class="overview-kv">
+                <span class="overview-kv-label">Rows Before → After</span>
+                <span class="overview-kv-value overview-kv-sm" id="resRowsFlow">0 → 0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Cols Before → After</span>
+                <span class="overview-kv-value overview-kv-sm" id="resColsFlow">0 → 0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Missing Handled</span>
+                <span class="overview-kv-value text-success" id="resMissingHandled">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Duplicates Removed</span>
+                <span class="overview-kv-value" id="resDupRemoved">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Transformations</span>
+                <span class="overview-kv-value" id="resTransformCount">0</span>
+              </div>
+              <div class="overview-kv">
+                <span class="overview-kv-label">Remaining Issues</span>
+                <span class="overview-kv-value text-warning" id="resRemainingIssues">0</span>
+              </div>
+            </div>
+
+            <div class="grid-asymmetric mt-md">
+              <div class="table-wrapper table-wrapper-compact">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr>
+                  </thead>
+                  <tbody id="cleaningComparisonBody"></tbody>
+                </table>
+              </div>
+              <div class="chart-container chart-container-sm">
+                <canvas id="cleaningComparisonChart"></canvas>
+              </div>
+            </div>
+
+            <div class="preview-block">
+              <div class="card-header card-header-wrap">
+                <div class="section-mini-title" style="margin-bottom:0;">Cleaned Dataset Preview (Search &amp; Browse Full Table)</div>
+                <div class="header-inline-controls">
+                  <div class="search-filter-box search-sm">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="cleanedSearchInput" placeholder="Search cleaned rows...">
+                  </div>
+                  <button class="btn btn-secondary btn-sm" type="button" data-nav-target="export">
+                    <i data-lucide="download"></i> Export Dataset
+                  </button>
+                  <button class="btn btn-primary btn-sm" type="button" data-nav-target="analytics">
+                    Next: Power BI Analytics <i data-lucide="arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="table-wrapper table-wrapper-compact">
+                <table class="data-table">
+                  <thead><tr id="cleanedPreviewHeadRow"></tr></thead>
+                  <tbody id="cleanedPreviewBody"></tbody>
+                </table>
+              </div>
+              <div class="pagination-bar">
+                <span id="cleanedPaginationInfo" class="pagination-info">Page 1 of 1</span>
+                <div class="pagination-controls">
+                  <button id="btnCleanedPrev" class="btn btn-secondary btn-sm" type="button" disabled>Previous</button>
+                  <span class="page-indicator">Page <strong id="cleanedPageNum">1</strong></span>
+                  <button id="btnCleanedNext" class="btn btn-secondary btn-sm" type="button">Next</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- =======================================================
+             PAGE 2: POWER BI ANALYTICS
+             ======================================================= -->
+        <section id="page-analytics" class="page-view" data-title="Power BI Analytics">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Power BI Analytics &amp; Dashboard Builder</h1>
+              <p class="page-description">Build interactive dashboards from your cleaned dataset or upload a separate dataset without overwriting Page 1.</p>
+            </div>
+            <div class="page-header-actions">
+              <button id="btnPreviewDashboard" class="btn btn-secondary" type="button">
+                <i data-lucide="eye"></i> Preview Dashboard
+              </button>
+              <button id="btnSaveDashboard" class="btn btn-secondary" type="button">
+                <i data-lucide="bookmark-check"></i> Save Dashboard
+              </button>
+              <button class="btn btn-primary" type="button" data-nav-target="export">
+                Export Dashboard <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
 
-    </main>
+          <!-- A. Choose Dataset Source -->
+          <div class="grid-two-col">
+            <article class="card source-card active" id="sourceCleanedCard">
+              <div class="source-card-header">
+                <span class="kpi-icon kpi-icon-teal"><i data-lucide="check-circle-2"></i></span>
+                <span class="status-badge status-badge-neutral" id="sourceCleanedBadge">Waiting for data</span>
+              </div>
+              <h3 class="source-card-title">Option 1: Use Cleaned Dataset</h3>
+              <p class="source-card-desc">Automatically connected to the dataset you uploaded and cleaned on Page 1.</p>
+              <div class="source-meta" id="sourceCleanedMeta">No dataset uploaded yet &bull; 0 rows</div>
+              <button id="btnUseCleanedSource" class="btn btn-primary btn-sm" type="button">Use Cleaned Dataset</button>
+            </article>
 
-    <!-- Footer -->
-    <footer class="app-footer">
-      Vantage Analytics Studio &copy; 2026. Data Analytics & Data Cleaning Engine.
-    </footer>
-  </div>
+            <article class="card source-card" id="sourceNewCard">
+              <div class="source-card-header">
+                <span class="kpi-icon kpi-icon-blue"><i data-lucide="upload-cloud"></i></span>
+                <span class="status-badge status-badge-neutral" id="sourceNewBadge">Separate dataset</span>
+              </div>
+              <h3 class="source-card-title">Option 2: Use a New Dataset</h3>
+              <p class="source-card-desc">Upload another dataset solely for dashboards — never overwrites your cleaned dataset from Page 1.</p>
+              <div class="source-meta" id="sourceNewMeta">No separate dashboard file uploaded yet</div>
+              <input type="file" id="dashboardFileInput" accept=".csv,.xls,.xlsx,.json,.tsv,.txt" hidden>
+              <div class="header-inline-controls">
+                <button id="btnUploadDashboardDataset" class="btn btn-secondary btn-sm" type="button">
+                  <i data-lucide="folder-open"></i> Upload Dashboard Dataset
+                </button>
+                <button id="btnUseNewSource" class="btn btn-ghost btn-sm" type="button" hidden>Activate New File</button>
+              </div>
+            </article>
+          </div>
 
-  <!-- Modal Drawer: File Upload Dropzone -->
-  <div id="uploadModal" class="modal-backdrop">
-    <div class="modal-container">
-      <div class="modal-header">
-        <div class="modal-title">
-          <i data-lucide="file-up" style="color: var(--accent-primary);"></i> Upload Custom Dataset
-        </div>
-        <button id="closeUploadModalBtn" class="modal-close"><i data-lucide="x"></i></button>
-      </div>
+          <!-- B. Natural Language Dashboard Builder -->
+          <article class="card nl-command-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title nl-heading">
+                  <i data-lucide="sparkles"></i> What insights do you want to discover?
+                </h2>
+                <p class="card-subtitle">Describe the dashboard you want. We only plot real columns from your active dataset and explain any missing metric.</p>
+              </div>
+            </div>
+            <div class="nl-input-wrapper">
+              <div class="nl-input-box">
+                <i data-lucide="layout-template"></i>
+                <input type="text" id="nlDashboardInput" placeholder="Example: Create a performance dashboard showing cost, installs trend, channel comparisons, CTR, and conversions." aria-label="Natural language dashboard prompt">
+              </div>
+              <button id="btnGenerateNlDashboard" class="btn btn-primary" type="button">
+                <i data-lucide="wand-2"></i> Generate Dashboard
+              </button>
+              <button id="btnRegenerateDashboard" class="btn btn-secondary" type="button" title="Clear and auto-suggest charts">
+                <i data-lucide="refresh-cw"></i> Regenerate
+              </button>
+            </div>
+            <div id="nlDashboardFeedback" class="inline-result-box mt-sm" hidden></div>
+          </article>
 
-      <div id="dropzone" class="dropzone">
-        <i data-lucide="upload-cloud" class="dropzone-icon"></i>
-        <div style="font-weight: 600; font-size: 1rem;">Drag and drop your dataset here</div>
-        <div style="font-size: 0.8rem; color: var(--text-muted);">Supports CSV, TSV, JSON, Excel (.xlsx, .xls)</div>
-        <input type="file" id="fileInput" accept=".csv, .tsv, .json, .xlsx, .xls" style="display: none;" />
-        <button class="btn btn-primary" style="margin-top: 0.5rem;" onclick="document.getElementById('fileInput').click()">Browse Files</button>
-      </div>
+          <!-- C. Interactive Power BI Overview (Existing Vantage KPIs + Charts + Slicers) -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Interactive Performance Dashboard</h2>
+                <p class="card-subtitle">Filter live by channel or date range — KPI cards, trends, and channel comparisons update immediately</p>
+              </div>
+              <span class="record-count-pill" id="analyticsSliceCount">Showing all records</span>
+            </div>
+
+            <div class="slicer-group mb-md">
+              <label class="slicer-field">
+                <span class="slicer-label">Channel Slicer</span>
+                <select id="analyticsChannelFilter" class="select-input"><option value="ALL">All Channels</option></select>
+              </label>
+              <label class="slicer-field">
+                <span class="slicer-label">Start Date</span>
+                <input type="date" id="analyticsStartDate" class="select-input">
+              </label>
+              <label class="slicer-field">
+                <span class="slicer-label">End Date</span>
+                <input type="date" id="analyticsEndDate" class="select-input">
+              </label>
+              <button id="analyticsResetFiltersBtn" class="btn btn-secondary" type="button">
+                <i data-lucide="rotate-ccw"></i> Reset Slicers
+              </button>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="overview-kv kpi-explained">
+                <span class="overview-kv-label">Click-Through Rate (CTR) <span class="info-tip" tabindex="0" data-tip="(Clicks ÷ Impressions) × 100">?</span></span>
+                <span class="overview-kv-value" id="biCtrVal">0.00%</span>
+                <span class="kpi-strip-hint">People who clicked after seeing ad</span>
+              </div>
+              <div class="overview-kv kpi-explained">
+                <span class="overview-kv-label">Conversion Rate (CR) <span class="info-tip" tabindex="0" data-tip="(Conversions ÷ Clicks) × 100">?</span></span>
+                <span class="overview-kv-value" id="biCrVal">0.00%</span>
+                <span class="kpi-strip-hint">Clicks that converted</span>
+              </div>
+              <div class="overview-kv kpi-explained">
+                <span class="overview-kv-label">Cost Per Install (CPI) <span class="info-tip" tabindex="0" data-tip="Total Spend ÷ Total Installs">?</span></span>
+                <span class="overview-kv-value" id="biCpiVal">$0.00</span>
+                <span class="kpi-strip-hint">Average spend per install (USD)</span>
+              </div>
+              <div class="overview-kv kpi-explained">
+                <span class="overview-kv-label">Total Installs</span>
+                <span class="overview-kv-value" id="biInstallsVal">0</span>
+                <span class="kpi-strip-hint">Total app downloads</span>
+              </div>
+              <div class="overview-kv kpi-explained">
+                <span class="overview-kv-label">Total Spend</span>
+                <span class="overview-kv-value" id="biSpendVal">$0</span>
+                <span class="kpi-strip-hint">Marketing budget (USD)</span>
+              </div>
+            </div>
+
+            <div class="card-header card-header-wrap mt-md">
+              <strong id="mainChartTitle">Installs &amp; Conversions Trend</strong>
+              <div class="chart-tab-group">
+                <button class="chart-tab active" data-chart="installs_trend" type="button">Installs &amp; Conv</button>
+                <button class="chart-tab" data-chart="cost_cpi" type="button">Cost vs CPI</button>
+                <button class="chart-tab" data-chart="channel_breakdown" type="button">Channel Share</button>
+              </div>
+            </div>
+            <div class="chart-container chart-container-md">
+              <canvas id="mainAnalyticsChart"></canvas>
+            </div>
+
+            <div class="grid-two-col mt-md">
+              <div>
+                <div class="section-mini-title">Spend &amp; Installs by Channel</div>
+                <div class="chart-container chart-container-sm"><canvas id="channelComparisonChart"></canvas></div>
+              </div>
+              <div>
+                <div class="section-mini-title">CTR (%) &amp; Conversion Rate (%) by Channel</div>
+                <div class="chart-container chart-container-sm"><canvas id="channelEfficiencyChart"></canvas></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- D. Manual Chart Creation (15 Chart Types!) -->
+          <article class="card">
+            <details class="clean-accordion" open>
+              <summary class="clean-accordion-header">
+                <span class="acc-title"><i data-lucide="plus-circle"></i> Create Charts Manually (15 Visualization Types)</span>
+                <span class="status-badge status-badge-neutral">Bar · Line · Area · Scatter · Heatmap · Treemap · Box Plot · More</span>
+              </summary>
+              <div class="clean-accordion-body">
+                <div class="form-row">
+                  <label class="form-field">
+                    <span class="form-label">Chart Type</span>
+                    <select id="manualChartType" class="select-input"></select>
+                  </label>
+                  <label class="form-field">
+                    <span class="form-label">Chart Title</span>
+                    <input type="text" id="manualChartTitle" class="text-input" placeholder="e.g. Spend by Channel">
+                  </label>
+                  <label class="form-field" id="manualXWrap">
+                    <span class="form-label">X-Axis / Category</span>
+                    <select id="manualXCol" class="select-input"></select>
+                  </label>
+                  <label class="form-field" id="manualYWrap">
+                    <span class="form-label">Y-Axis / Value</span>
+                    <select id="manualYCol" class="select-input"></select>
+                  </label>
+                  <label class="form-field" id="manualGroupWrap" hidden>
+                    <span class="form-label">Group By / Secondary Category</span>
+                    <select id="manualGroupCol" class="select-input"></select>
+                  </label>
+                  <label class="form-field" id="manualAggWrap">
+                    <span class="form-label">Aggregation</span>
+                    <select id="manualAgg" class="select-input">
+                      <option value="sum">Sum</option>
+                      <option value="avg">Average</option>
+                      <option value="count">Count</option>
+                      <option value="min">Minimum</option>
+                      <option value="max">Maximum</option>
+                    </select>
+                  </label>
+                  <label class="form-field">
+                    <span class="form-label">Filter Column (Optional)</span>
+                    <select id="manualFilterCol" class="select-input"><option value="">No Filter</option></select>
+                  </label>
+                  <label class="form-field">
+                    <span class="form-label">Filter Value</span>
+                    <input type="text" id="manualFilterVal" class="text-input" placeholder="Match value">
+                  </label>
+                </div>
+                <div class="form-actions-inline mt-sm">
+                  <button id="btnAddManualChart" class="btn btn-primary" type="button">
+                    <i data-lucide="plus"></i> Add Chart to Dashboard
+                  </button>
+                  <button id="btnLoadSuggestedCharts" class="btn btn-secondary" type="button">
+                    <i data-lucide="sparkles"></i> Auto-Suggest Charts
+                  </button>
+                </div>
+              </div>
+            </details>
+          </article>
+
+          <!-- E. Custom Dashboard Canvas -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Custom Dashboard Canvas</h2>
+                <p class="card-subtitle">Reorder, resize, rename, or remove charts — then preview before exporting</p>
+              </div>
+              <div class="header-inline-controls">
+                <span id="customWidgetCount" class="record-count-pill">0 visualizations</span>
+                <button id="btnClearCustomWidgets" class="btn btn-ghost btn-sm" type="button">Clear All</button>
+              </div>
+            </div>
+            <div id="customDashboardGrid" class="builder-grid">
+              <div class="empty-state">
+                <i data-lucide="layout-grid"></i>
+                <h3>No custom charts added yet</h3>
+                <p>Use the Natural Language Dashboard Builder or "Create Charts Manually" above to add custom visuals.</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- =======================================================
+             PAGE 3: CHANGE HISTORY & DATA QUALITY
+             ======================================================= -->
+        <section id="page-quality" class="page-view" data-title="Change History &amp; Data Quality">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Change History &amp; Data Quality</h1>
+              <p class="page-description">Track every cleaning operation performed, undo or restore your original data, and review complete quality diagnostics.</p>
+            </div>
+            <div class="page-header-actions">
+              <button id="btnQualityUndo" class="btn btn-secondary" type="button" disabled>
+                <i data-lucide="undo-2"></i> Undo Last Operation
+              </button>
+              <button id="btnQualityRestore" class="btn btn-secondary" type="button">
+                <i data-lucide="rotate-ccw"></i> Restore Original Dataset
+              </button>
+              <button class="btn btn-primary" type="button" data-nav-target="export">
+                Go to Export Center <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- A. Chronological Change History -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Change History</h2>
+                <p class="card-subtitle">Real chronological record of every cleaning or transformation executed on your dataset</p>
+              </div>
+              <div class="filter-chip-group" id="historyFilterGroup">
+                <button class="filter-chip active" data-hfilter="all" type="button">All</button>
+                <button class="filter-chip" data-hfilter="missing" type="button">Missing</button>
+                <button class="filter-chip" data-hfilter="duplicate" type="button">Duplicates</button>
+                <button class="filter-chip" data-hfilter="format" type="button">Formatting</button>
+                <button class="filter-chip" data-hfilter="transform" type="button">Transform</button>
+                <button class="filter-chip" data-hfilter="outlier" type="button">Outliers</button>
+              </div>
+            </div>
+            <div class="table-wrapper table-wrapper-compact">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Operation</th>
+                    <th>Details</th>
+                    <th>Affected Columns</th>
+                    <th>Affected</th>
+                    <th>Before → After</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="changeHistoryBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- B. Data Quality Report -->
+          <div class="kpi-grid kpi-grid-4">
+            <div class="card kpi-card">
+              <span class="kpi-label">Data Completeness</span>
+              <div class="kpi-value" id="dqCompleteness">100%</div>
+              <span class="metric-note">Rows without missing or blank values</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Remaining Missing Cells</span>
+              <div class="kpi-value text-warning" id="dqMissing">0</div>
+              <span class="metric-note">Blank cells still needing attention</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Remaining Duplicates</span>
+              <div class="kpi-value text-danger" id="dqDuplicates">0</div>
+              <span class="metric-note">Exact duplicate rows detected</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Mixed-Type Columns</span>
+              <div class="kpi-value" id="dqMixedTypes">0</div>
+              <span class="metric-note">Columns with inconsistent data types</span>
+            </div>
+          </div>
+
+          <div class="grid-asymmetric">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Missing-Value Distribution by Column</h2>
+                  <p class="card-subtitle">Visual count of remaining blank/null cells in each column</p>
+                </div>
+              </div>
+              <div class="chart-container chart-container-sm">
+                <canvas id="dqMissingChart"></canvas>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Column Quality &amp; Type Audit</h2>
+                  <p class="card-subtitle">Detected type, missing count, and completeness score</p>
+                </div>
+              </div>
+              <div class="table-wrapper table-wrapper-compact">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Column</th><th>Type</th><th>Missing</th><th>Status</th></tr>
+                  </thead>
+                  <tbody id="dqColAuditBody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <!-- Automated Anomaly Feed & Descriptive Statistics -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Outlier &amp; Anomaly Detection Report</h2>
+                <p class="card-subtitle">Automated Z-Score &amp; IQR anomaly feed highlighting unusual spikes and conversion drops</p>
+              </div>
+              <div class="header-inline-controls">
+                <div class="filter-chip-group" id="anomalyFilterGroup">
+                  <button class="filter-chip active" data-severity="all" type="button">All</button>
+                  <button class="filter-chip" data-severity="critical" type="button">Critical</button>
+                  <button class="filter-chip" data-severity="warning" type="button">Warning</button>
+                </div>
+                <button id="qualityRunAnomalyBtn" class="btn btn-primary btn-sm" type="button">
+                  <i data-lucide="radar"></i> Run Anomaly Scan
+                </button>
+              </div>
+            </div>
+            <div id="anomalyFeedList" class="anomaly-feed-grid">
+              <div class="empty-state-compact">
+                <i data-lucide="radar"></i>
+                <p>Click "Run Anomaly Scan" to detect statistical outliers in your dataset.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <details class="clean-accordion">
+              <summary class="clean-accordion-header">
+                <span class="acc-title"><i data-lucide="sigma"></i> Descriptive Statistics Summary (Min, Mean, Median, Max, Std Dev)</span>
+              </summary>
+              <div class="clean-accordion-body">
+                <div class="table-wrapper table-wrapper-compact">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Numeric Column</th><th>Count</th><th>Min</th><th>Mean</th><th>Median</th><th>Max</th><th>Std Dev</th></tr>
+                    </thead>
+                    <tbody id="descriptiveStatsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </article>
+        </section>
+
+        <!-- =======================================================
+             PAGE 4: EXPORT CENTER
+             ======================================================= -->
+        <section id="page-export" class="page-view" data-title="Export Center">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Export Center</h1>
+              <p class="page-description">Preview your datasets, dashboards, and reports before downloading in CSV, Excel, JSON, PNG, or printable PDF format.</p>
+            </div>
+          </div>
+
+          <!-- A. Dataset Export -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">A. Dataset Export (Preview Before Download)</h2>
+                <p class="card-subtitle">Select which version of your dataset to preview and export</p>
+              </div>
+              <div class="header-inline-controls">
+                <select id="exportDatasetSelect" class="select-input">
+                  <option value="cleaned">Cleaned Dataset (Latest)</option>
+                  <option value="original">Original Dataset (Unmodified)</option>
+                  <option value="dashboard">Dashboard Uploaded Dataset</option>
+                </select>
+                <span id="exportDatasetMeta" class="record-count-pill">0 rows • 0 cols</span>
+              </div>
+            </div>
+
+            <div class="table-wrapper table-wrapper-compact">
+              <table class="data-table">
+                <thead><tr id="exportPreviewHeadRow"></tr></thead>
+                <tbody id="exportPreviewBody"></tbody>
+              </table>
+            </div>
+
+            <div class="form-actions-inline mt-sm">
+              <button id="expDownloadCsvBtn" class="btn btn-primary" type="button"><i data-lucide="download"></i> Download CSV</button>
+              <button id="expDownloadXlsxBtn" class="btn btn-secondary" type="button"><i data-lucide="file-spreadsheet"></i> Download Excel (.xlsx)</button>
+              <button id="expDownloadJsonBtn" class="btn btn-secondary" type="button"><i data-lucide="braces"></i> Download JSON</button>
+              <span id="exportFilenamePreview" class="export-filename">cleaned_dataset.csv</span>
+            </div>
+          </article>
+
+          <!-- B. Dashboard Export -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">B. Dashboard Export</h2>
+                <p class="card-subtitle">Preview your dashboard layout and export as high-resolution PNG or printable PDF</p>
+              </div>
+              <div class="header-inline-controls">
+                <button id="expPreviewDashBtn" class="btn btn-secondary" type="button"><i data-lucide="eye"></i> Full Dashboard Preview</button>
+                <button id="expDashPngBtn" class="btn btn-primary" type="button"><i data-lucide="image"></i> Export PNG</button>
+                <button id="expDashPdfBtn" class="btn btn-secondary" type="button"><i data-lucide="printer"></i> Export PDF / Print</button>
+              </div>
+            </div>
+            <div class="report-note">Export PNG captures all rendered interactive charts from your Power BI Analytics page. Export PDF opens a clean print-formatted layout you can save as PDF.</div>
+          </article>
+
+          <!-- C. Reports -->
+          <article class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">C. Reports Generator &amp; Preview</h2>
+                <p class="card-subtitle">Generate real, data-backed summary reports and preview them before downloading</p>
+              </div>
+              <div class="header-inline-controls">
+                <select id="reportTypeSelect" class="select-input">
+                  <option value="cleaning">Data Cleaning Summary</option>
+                  <option value="quality">Data Quality Report</option>
+                  <option value="kpi">KPI Analysis Report</option>
+                  <option value="dashboard">Full Dashboard Report</option>
+                </select>
+                <button id="btnGenerateReportPreview" class="btn btn-secondary" type="button"><i data-lucide="eye"></i> Preview Report</button>
+                <button id="btnDownloadReportHtml" class="btn btn-primary" type="button"><i data-lucide="download"></i> Download Report (HTML)</button>
+                <button id="btnPrintReportPdf" class="btn btn-secondary" type="button"><i data-lucide="printer"></i> Save as PDF</button>
+              </div>
+            </div>
+            <div id="reportPreviewBox" class="report-preview-box">
+              <!-- Live generated report preview -->
+            </div>
+          </article>
+        </section>
+
+      </main>
+
+      <footer class="app-footer">
+        <span>Vantage Analytics Studio &copy; 2026</span>
+        <span class="footer-sep">&bull;</span>
+        <span>Integrated Data Cleaning &amp; Business Intelligence Platform</span>
+      </footer>
     </div>
   </div>
 
-  <!-- JavaScript Modules -->
+  <!-- Mandatory Dashboard Preview Modal -->
+  <div id="dashboardPreviewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dashPrevTitle">
+    <div class="modal-container modal-xl">
+      <div class="modal-header">
+        <div class="modal-title" id="dashPrevTitle"><i data-lucide="eye"></i> Full Dashboard Preview</div>
+        <div class="header-inline-controls">
+          <button id="modalRegenDashBtn" class="btn btn-secondary btn-sm" type="button"><i data-lucide="refresh-cw"></i> Regenerate</button>
+          <button id="modalSaveDashBtn" class="btn btn-secondary btn-sm" type="button"><i data-lucide="bookmark-check"></i> Save</button>
+          <button id="modalExportPngBtn" class="btn btn-primary btn-sm" type="button"><i data-lucide="image"></i> Export PNG</button>
+          <button id="modalExportPdfBtn" class="btn btn-secondary btn-sm" type="button"><i data-lucide="printer"></i> PDF</button>
+          <button id="closeDashPrevBtn" class="modal-close" type="button" aria-label="Close preview"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+      <div id="dashboardPreviewContent" class="builder-grid"></div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay" aria-live="polite" aria-busy="true">
+    <div class="loading-card">
+      <div class="loading-spinner"></div>
+      <div class="loading-text" id="loadingText">Processing dataset...</div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Existing Preserved Modules + New Modular Studio Engines -->
   <script src="js/sampleData.js"></script>
   <script src="js/dataEngine.js"></script>
   <script src="js/anomalyEngine.js"></script>
   <script src="js/macroEngine.js"></script>
   <script src="js/chartManager.js"></script>
+  <script src="js/cleaningStudio.js"></script>
+  <script src="js/dashboardBuilder.js"></script>
   <script src="js/app.js"></script>
-  
+
   <script>
-    // Initialize Lucide Icons
     document.addEventListener("DOMContentLoaded", () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     });
   </script>
 </body>
